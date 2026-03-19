@@ -1,0 +1,1178 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Green-Build // Carbon Footprint Simulator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=Exo+2:wght@300;400;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  --green:#00ff9d; --green-dim:#00c97a; --green-dark:#003d25;
+  --cyan:#00e5ff; --yellow:#ffe600; --red:#ff3c5f;
+  --bg:#030d07; --bg2:#061209; --bg3:#0a1f10;
+  --card:#091a0e; --border:#1a4d2a;
+  --text:#c8f5d8; --text-dim:#5a9970;
+  --mono:'Share Tech Mono',monospace;
+  --display:'Orbitron',sans-serif;
+  --body:'Exo 2',sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:var(--body);min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;
+  background-image:linear-gradient(rgba(0,255,157,.03) 1px,transparent 1px),
+  linear-gradient(90deg,rgba(0,255,157,.03) 1px,transparent 1px);
+  background-size:40px 40px;pointer-events:none;z-index:0}
+body::after{content:'';position:fixed;inset:0;
+  background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.06) 2px,rgba(0,0,0,.06) 4px);
+  pointer-events:none;z-index:9999}
+.page{display:none;position:relative;z-index:1;min-height:100vh}
+.page.active{display:flex;flex-direction:column}
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+
+/* ── HEADER ── */
+.hdr{display:flex;align-items:center;justify-content:space-between;
+  padding:18px 40px;border-bottom:1px solid var(--border);
+  background:rgba(3,13,7,.96);backdrop-filter:blur(12px);
+  position:sticky;top:0;z-index:100}
+.logo{font-family:var(--display);font-size:1.25rem;font-weight:900;
+  letter-spacing:.15em;color:var(--green);text-shadow:0 0 20px rgba(0,255,157,.5)}
+.logo em{color:var(--cyan);font-style:normal}
+.hdr-mid{display:flex;align-items:center;gap:8px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--green);
+  box-shadow:0 0 10px var(--green);animation:blink 2s ease-in-out infinite}
+.hdr-stat{font-family:var(--mono);font-size:.72rem;color:var(--text-dim)}
+.hdr-ver{font-family:var(--mono);font-size:.63rem;color:var(--text-dim)}
+
+/* ── TABS ── */
+.tabs{display:flex;gap:0;border-bottom:1px solid var(--border);
+  background:rgba(3,13,7,.8);padding:0 40px}
+.tab{padding:12px 22px;font-family:var(--mono);font-size:.68rem;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--text-dim);cursor:pointer;
+  border-bottom:2px solid transparent;transition:all .2s;user-select:none}
+.tab:hover{color:var(--text)}
+.tab.on{color:var(--green);border-bottom-color:var(--green);
+  text-shadow:0 0 12px rgba(0,255,157,.4)}
+
+/* ── LAYOUT ── */
+.desk-body{display:grid;grid-template-columns:1fr 370px;flex:1}
+.lpanel{padding:32px 40px;border-right:1px solid var(--border)}
+.rpanel{padding:32px 26px;display:flex;flex-direction:column;align-items:center;
+  background:rgba(6,18,9,.5)}
+
+/* shared left panel sections */
+.sec-lbl{font-family:var(--mono);font-size:.63rem;letter-spacing:.2em;color:var(--text-dim);
+  text-transform:uppercase;margin-bottom:14px;display:flex;align-items:center;gap:10px}
+.sec-lbl::after{content:'';flex:1;height:1px;background:var(--border)}
+
+/* ── SCENARIO GRID ── */
+.sc-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:24px}
+.sc-btn{background:var(--card);border:1px solid var(--border);border-radius:6px;
+  padding:16px 14px;cursor:pointer;text-align:left;position:relative;overflow:hidden;
+  transition:all .2s;color:var(--text)}
+.sc-btn:hover,.sc-btn.on{border-color:var(--green);background:var(--green-dark);
+  box-shadow:0 0 18px rgba(0,255,157,.1),inset 0 0 18px rgba(0,255,157,.05)}
+.sc-icon{font-size:1.4rem;display:block;margin-bottom:6px}
+.sc-name{font-family:var(--display);font-size:.67rem;font-weight:700;
+  letter-spacing:.05em;color:var(--green);margin-bottom:3px}
+.sc-desc{font-size:.68rem;color:var(--text-dim);line-height:1.4}
+.sc-badge{position:absolute;top:9px;right:9px;font-family:var(--mono);font-size:.58rem;
+  color:var(--cyan);background:rgba(0,229,255,.1);border:1px solid rgba(0,229,255,.3);
+  padding:2px 6px;border-radius:3px}
+
+/* ── RUN BUTTON ── */
+.run-btn{width:100%;padding:14px;background:transparent;border:2px solid var(--green);
+  color:var(--green);font-family:var(--display);font-size:.8rem;font-weight:700;
+  letter-spacing:.2em;cursor:pointer;border-radius:6px;transition:all .3s;margin-bottom:26px;
+  text-transform:uppercase;position:relative;overflow:hidden}
+.run-btn::before{content:'';position:absolute;inset:0;background:var(--green);
+  transform:scaleX(0);transform-origin:left;transition:transform .3s;z-index:-1}
+.run-btn:not(:disabled):hover{color:var(--bg);box-shadow:0 0 28px rgba(0,255,157,.35)}
+.run-btn:not(:disabled):hover::before{transform:scaleX(1)}
+.run-btn:disabled{opacity:.5;cursor:not-allowed}
+
+/* ── CHARTS ── */
+.charts-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px}
+.chart-card{background:var(--card);border:1px solid var(--border);border-radius:6px;padding:14px}
+.chart-lbl{font-family:var(--mono);font-size:.6rem;color:var(--text-dim);
+  letter-spacing:.15em;text-transform:uppercase;margin-bottom:8px}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.m-card{background:var(--card);border:1px solid var(--border);border-radius:6px;
+  padding:12px;text-align:center}
+.m-val{font-family:var(--display);font-size:1.25rem;font-weight:700;color:var(--green);
+  text-shadow:0 0 14px rgba(0,255,157,.5);line-height:1;margin-bottom:3px}
+.m-unit{font-family:var(--mono);font-size:.56rem;color:var(--text-dim);
+  text-transform:uppercase;letter-spacing:.1em}
+.m-lbl{font-size:.66rem;color:var(--text-dim);margin-top:3px}
+
+/* ── CODE ANALYSIS PANEL ── */
+#tab-code{display:none}
+#tab-code.on{display:flex;flex-direction:column}
+
+.code-layout{display:grid;grid-template-columns:1fr 370px;flex:1}
+.code-lpanel{padding:32px 40px;border-right:1px solid var(--border);display:flex;flex-direction:column;gap:16px}
+
+/* Language selector */
+.lang-row{display:flex;gap:8px;flex-wrap:wrap}
+.lang-btn{padding:5px 13px;background:var(--card);border:1px solid var(--border);
+  border-radius:4px;font-family:var(--mono);font-size:.62rem;color:var(--text-dim);
+  cursor:pointer;transition:all .2s}
+.lang-btn:hover,.lang-btn.on{border-color:var(--cyan);color:var(--cyan);
+  background:rgba(0,229,255,.08)}
+
+/* Code textarea */
+.code-wrap{position:relative;flex:1}
+.code-area{width:100%;height:340px;background:var(--bg);border:1px solid var(--border);
+  border-radius:6px;padding:16px;font-family:var(--mono);font-size:.75rem;
+  color:var(--green);line-height:1.7;resize:vertical;outline:none;
+  transition:border-color .2s;tab-size:2}
+.code-area:focus{border-color:var(--green);box-shadow:0 0 16px rgba(0,255,157,.08)}
+.code-area::placeholder{color:var(--text-dim);opacity:.5}
+.code-counter{position:absolute;bottom:10px;right:12px;
+  font-family:var(--mono);font-size:.58rem;color:var(--text-dim)}
+
+/* Code stats row */
+.code-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.cs-card{background:var(--card);border:1px solid var(--border);border-radius:6px;
+  padding:10px 12px;text-align:center}
+.cs-val{font-family:var(--display);font-size:1rem;font-weight:700;color:var(--cyan);
+  line-height:1;margin-bottom:2px}
+.cs-lbl{font-family:var(--mono);font-size:.55rem;color:var(--text-dim);
+  text-transform:uppercase;letter-spacing:.08em}
+
+.analyze-btn{width:100%;padding:14px;background:transparent;border:2px solid var(--cyan);
+  color:var(--cyan);font-family:var(--display);font-size:.78rem;font-weight:700;
+  letter-spacing:.2em;cursor:pointer;border-radius:6px;transition:all .3s;
+  text-transform:uppercase;position:relative;overflow:hidden}
+.analyze-btn::before{content:'';position:absolute;inset:0;background:var(--cyan);
+  transform:scaleX(0);transform-origin:left;transition:transform .3s;z-index:-1}
+.analyze-btn:not(:disabled):hover{color:var(--bg);box-shadow:0 0 28px rgba(0,229,255,.3)}
+.analyze-btn:not(:disabled):hover::before{transform:scaleX(1)}
+.analyze-btn:disabled{opacity:.5;cursor:not-allowed}
+
+/* AI result panel inside right column */
+.ai-result{width:100%;background:var(--card);border:1px solid var(--border);
+  border-radius:6px;padding:14px;margin-bottom:12px;display:none}
+.ai-result.show{display:block}
+.ai-result-title{font-family:var(--mono);font-size:.6rem;color:var(--cyan);
+  letter-spacing:.15em;text-transform:uppercase;margin-bottom:10px;
+  display:flex;align-items:center;gap:6px}
+.ai-finding{display:flex;align-items:flex-start;gap:8px;margin-bottom:8px;
+  padding-bottom:8px;border-bottom:1px solid rgba(26,77,42,.3);font-size:.72rem;line-height:1.5}
+.ai-finding:last-child{border:none;margin-bottom:0;padding-bottom:0}
+.ai-finding-icon{flex-shrink:0;font-size:1rem}
+.ai-finding-text{color:var(--text)}
+.ai-finding-text strong{color:var(--green);font-family:var(--mono);font-size:.65rem}
+
+/* Streaming typing cursor */
+.typing::after{content:'▋';animation:blink 0.7s step-end infinite;color:var(--green)}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+
+/* ── RIGHT PANEL (shared) ── */
+.qr-frame{width:216px;height:216px;border:2px solid var(--border);border-radius:8px;
+  display:flex;align-items:center;justify-content:center;margin:14px 0;
+  background:var(--card);transition:all .4s;position:relative}
+.qr-frame.lit{border-color:var(--green);
+  box-shadow:0 0 32px rgba(0,255,157,.22),inset 0 0 20px rgba(0,255,157,.05)}
+.qr-frame::before,.qr-frame::after{content:'';position:absolute;
+  width:18px;height:18px;border-color:var(--green);border-style:solid}
+.qr-frame::before{top:-2px;left:-2px;border-width:3px 0 0 3px;border-radius:2px 0 0 0}
+.qr-frame::after{bottom:-2px;right:-2px;border-width:0 3px 3px 0;border-radius:0 0 2px 0}
+.qr-ph{display:flex;flex-direction:column;align-items:center;gap:10px;
+  color:var(--text-dim);font-family:var(--mono);font-size:.68rem;text-align:center}
+#qrbox{display:none;align-items:center;justify-content:center}
+#qrbox canvas,#qrbox img{border-radius:4px}
+.prog-wrap{width:100%;background:var(--card);border:1px solid var(--border);
+  border-radius:4px;overflow:hidden;height:4px;margin:4px 0 12px}
+.prog-bar{height:100%;width:0%;
+  background:linear-gradient(90deg,var(--green-dim),var(--green),var(--cyan));
+  transition:width .08s;box-shadow:0 0 8px var(--green)}
+.qr-info{width:100%;background:var(--card);border:1px solid var(--border);
+  border-radius:6px;padding:13px;margin-bottom:11px}
+.qi-row{display:flex;justify-content:space-between;align-items:center;
+  padding:3px 0;border-bottom:1px solid rgba(26,77,42,.35);
+  font-family:var(--mono);font-size:.63rem}
+.qi-row:last-child{border:none}
+.qi-k{color:var(--text-dim)} .qi-v{color:var(--green)}
+.log-box{width:100%;background:var(--bg);border:1px solid var(--border);
+  border-radius:6px;padding:11px;font-family:var(--mono);font-size:.6rem;
+  color:var(--text-dim);height:116px;overflow-y:auto;line-height:1.8;margin-bottom:10px}
+.ll{animation:fadeUp .3s both}
+.lc{color:var(--cyan)} .lg{color:var(--green)} .ly{color:var(--yellow)}
+.sid-bar{width:100%;font-family:var(--mono);font-size:.68rem;color:var(--cyan);
+  padding:7px 12px;background:rgba(0,229,255,.05);border:1px solid rgba(0,229,255,.2);
+  border-radius:4px;text-align:center;letter-spacing:.1em;margin-bottom:10px}
+.mob-btn{display:block;width:100%;padding:13px;background:var(--green);color:var(--bg);
+  border:none;border-radius:6px;font-family:var(--display);font-size:.73rem;font-weight:700;
+  letter-spacing:.15em;text-align:center;text-transform:uppercase;cursor:pointer;
+  transition:all .3s;text-decoration:none}
+.mob-btn:hover{box-shadow:0 0 24px rgba(0,255,157,.4);filter:brightness(1.1)}
+.mob-btn.dim{opacity:.35;pointer-events:none}
+
+/* ══════════════════════════════════════
+   MOBILE DASHBOARD
+══════════════════════════════════════ */
+#page-mobile{background:var(--bg);max-width:480px;margin:0 auto}
+.mob-hdr{padding:22px 20px 14px;border-bottom:1px solid var(--border);text-align:center}
+.mob-logo{font-family:var(--display);font-size:.95rem;font-weight:900;color:var(--green);
+  letter-spacing:.2em;text-shadow:0 0 18px rgba(0,255,157,.4);margin-bottom:3px}
+.mob-sub{font-family:var(--mono);font-size:.6rem;color:var(--text-dim);letter-spacing:.1em}
+.hero{margin:18px 18px 0;background:linear-gradient(135deg,var(--green-dark),var(--bg3));
+  border:1px solid var(--green);border-radius:12px;padding:22px;text-align:center;
+  position:relative;overflow:hidden}
+.hero-glow{position:absolute;top:-50%;left:-50%;width:200%;height:200%;
+  background:radial-gradient(circle,rgba(0,255,157,.09) 0%,transparent 60%);
+  animation:spin 12s linear infinite;pointer-events:none}
+.co2-num{font-family:var(--display);font-size:2.6rem;font-weight:900;color:var(--green);
+  text-shadow:0 0 28px rgba(0,255,157,.7);line-height:1;position:relative;z-index:1}
+.co2-unit{font-family:var(--mono);font-size:.72rem;color:var(--text-dim);margin-top:3px;position:relative;z-index:1}
+.co2-lbl{font-size:.76rem;color:var(--text);margin-top:7px;line-height:1.4;position:relative;z-index:1}
+.sc-tag{display:inline-block;margin-top:9px;padding:4px 13px;
+  background:rgba(0,255,157,.1);border:1px solid rgba(0,255,157,.3);
+  border-radius:20px;font-size:.68rem;color:var(--green);font-family:var(--mono);position:relative;z-index:1}
+.equiv-sec{padding:18px 18px 0}
+.eq-title{font-family:var(--mono);font-size:.62rem;color:var(--text-dim);
+  letter-spacing:.2em;text-transform:uppercase;margin-bottom:13px}
+.eq-card{background:var(--card);border:1px solid var(--border);border-radius:10px;
+  padding:15px 15px 15px 18px;margin-bottom:11px;display:flex;align-items:center;gap:13px;
+  position:relative;overflow:hidden;animation:slideIn .5s ease both}
+.eq-card.n{border-left:3px solid var(--green)}
+.eq-card.e{border-left:3px solid var(--yellow);animation-delay:.1s}
+.eq-card.t{border-left:3px solid var(--cyan);animation-delay:.2s}
+.eq-icon{font-size:2rem;flex-shrink:0;width:42px;text-align:center}
+.eq-cat{font-family:var(--mono);font-size:.58rem;letter-spacing:.15em;margin-bottom:4px;text-transform:uppercase}
+.eq-card.n .eq-cat{color:var(--green)}
+.eq-card.e .eq-cat{color:var(--yellow)}
+.eq-card.t .eq-cat{color:var(--cyan)}
+.eq-txt{font-size:.8rem;color:var(--text);line-height:1.5}
+.eq-v{font-family:var(--display);font-size:.9rem;font-weight:700}
+.eq-card.n .eq-v{color:var(--green)}
+.eq-card.e .eq-v{color:var(--yellow)}
+.eq-card.t .eq-v{color:var(--cyan)}
+.breakdown{padding:0 18px 18px}
+.bd-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px}
+.bd-title{font-family:var(--mono);font-size:.62rem;color:var(--text-dim);
+  letter-spacing:.2em;text-transform:uppercase;margin-bottom:13px}
+.bd-row{display:flex;align-items:center;padding:6px 0;
+  border-bottom:1px solid rgba(26,77,42,.28);font-size:.73rem}
+.bd-row:last-child{border:none}
+.bd-k{color:var(--text-dim);min-width:30px}
+.bd-bar-w{flex:1;margin:0 11px;height:4px;background:var(--border);border-radius:2px;overflow:hidden}
+.bd-bar{height:100%;border-radius:2px;transition:width 1.1s cubic-bezier(.16,1,.3,1)}
+.bd-val{font-family:var(--mono);font-size:.66rem;min-width:38px;text-align:right}
+.mob-footer{padding:14px 18px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fs{background:var(--card);border:1px solid var(--border);border-radius:6px;padding:9px 11px}
+.fs-lbl{font-family:var(--mono);font-size:.56rem;color:var(--text-dim);
+  letter-spacing:.1em;text-transform:uppercase;margin-bottom:2px}
+.fs-val{font-family:var(--mono);font-size:.7rem;color:var(--green)}
+.back-btn{display:block;margin:0 18px 22px;padding:11px;background:transparent;
+  border:1px solid var(--border);color:var(--text-dim);font-family:var(--mono);
+  font-size:.68rem;letter-spacing:.15em;cursor:pointer;border-radius:6px;
+  text-align:center;transition:all .2s;text-transform:uppercase;width:calc(100% - 36px)}
+.back-btn:hover{border-color:var(--green);color:var(--green)}
+
+/* mob AI findings card */
+.mob-ai-card{margin:0 18px 18px;background:var(--card);border:1px solid rgba(0,229,255,.3);
+  border-radius:10px;padding:16px;display:none}
+.mob-ai-card.show{display:block}
+.mob-ai-title{font-family:var(--mono);font-size:.6rem;color:var(--cyan);
+  letter-spacing:.15em;text-transform:uppercase;margin-bottom:10px}
+.mob-ai-item{font-size:.76rem;color:var(--text);line-height:1.6;
+  padding:5px 0;border-bottom:1px solid rgba(26,77,42,.25)}
+.mob-ai-item:last-child{border:none}
+
+
+/* ── HINT BOX ── */
+.hint-box{margin-bottom:20px;padding:14px 16px;border:2px solid var(--green);
+  border-radius:6px;background:rgba(0,255,157,.07);
+  font-family:var(--mono);font-size:.68rem;color:var(--text);line-height:1.7;
+  animation:hintPulse 2.5s ease-in-out infinite;position:relative;
+  box-shadow:0 0 20px rgba(0,255,157,.1),inset 0 0 20px rgba(0,255,157,.04)}
+.hint-box strong{color:var(--green);font-weight:700;letter-spacing:.04em}
+.hint-label{display:inline-block;background:var(--green);color:var(--bg);
+  font-family:var(--display);font-size:.62rem;font-weight:900;letter-spacing:.12em;
+  padding:2px 8px;border-radius:3px;margin-right:8px;vertical-align:middle}
+@keyframes hintPulse{
+  0%,100%{border-color:rgba(0,255,157,.4);box-shadow:0 0 10px rgba(0,255,157,.06)}
+  50%{border-color:var(--green);box-shadow:0 0 24px rgba(0,255,157,.2),inset 0 0 20px rgba(0,255,157,.06)}}
+
+/* ── QR SPINNER ── */
+.qr-spinner{display:none;flex-direction:column;align-items:center;gap:12px}
+.qr-spinner.show{display:flex}
+.spinner-ring{width:52px;height:52px;border:3px solid var(--border);
+  border-top-color:var(--green);border-radius:50%;
+  animation:spinRing .85s linear infinite}
+.spinner-txt{font-family:var(--mono);font-size:.62rem;color:var(--green);
+  letter-spacing:.15em;animation:blink 1.1s ease-in-out infinite}
+@keyframes spinRing{to{transform:rotate(360deg)}}
+
+/* ── TOOLTIPS ── */
+.qi-row{position:relative}
+.qi-tip{display:none;position:absolute;left:0;right:0;bottom:calc(100% + 6px);
+  background:var(--bg3);border:1px solid rgba(0,255,157,.5);border-radius:5px;
+  padding:8px 11px;font-family:var(--mono);font-size:.58rem;color:var(--text);
+  line-height:1.55;width:100%;z-index:300;pointer-events:none;
+  box-shadow:0 0 18px rgba(0,255,157,.15)}
+.qi-tip::after{content:'';position:absolute;left:20px;top:100%;
+  border:5px solid transparent;border-top-color:rgba(0,255,157,.5)}
+.qi-row:hover .qi-tip{display:block}
+
+/* ── ANIMATIONS ── */
+@keyframes fadeUp{from{opacity:0;transform:translateY(5px)}to{opacity:1}}
+@keyframes slideIn{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:translateX(0)}}
+@keyframes spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+@keyframes shimmer{0%{opacity:.4}50%{opacity:1}100%{opacity:.4}}
+
+/* ── RESPONSIVE ── */
+@media(max-width:820px){
+  .desk-body,.code-layout{grid-template-columns:1fr}
+  .rpanel{border-top:1px solid var(--border)}
+  .sc-grid{grid-template-columns:1fr}
+  .charts-row{grid-template-columns:1fr}
+  .hdr,.tabs{padding-left:18px;padding-right:18px}
+  .lpanel,.code-lpanel{padding:22px 18px}
+  .code-stats{grid-template-columns:repeat(2,1fr)}
+}
+</style>
+</head>
+<body>
+
+<!-- ══════════════ DESKTOP ══════════════ -->
+<div id="page-desk" class="page active">
+
+  <header class="hdr">
+    <div class="logo">GREEN<em>-</em>BUILD</div>
+    <div class="hdr-mid">
+      <div class="dot" id="dot"></div>
+      <span class="hdr-stat" id="hdr-stat">SİSTEM HAZIR</span>
+    </div>
+    <div class="hdr-ver">v1.1 // CO₂ SIM</div>
+  </header>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <div class="tab on" onclick="switchTab('scenarios',this)">⚡ Senaryo Simülatörü</div>
+    <div class="tab" onclick="switchTab('code',this)">🔬 Kod Analizi</div>
+  </div>
+
+  <!-- ─── TAB: SCENARIOS ─── -->
+  <div id="tab-scenarios" class="on" style="display:flex;flex:1">
+    <div class="desk-body" style="flex:1">
+      <!-- LEFT -->
+      <div class="lpanel">
+        <div class="sec-lbl">İşlem Senaryosu Seç</div>
+        <div class="sc-grid" id="sc-grid"></div>
+        <div class="hint-box">
+          <span class="hint-label">⚠ DİKKAT!</span>
+          Kendi kodunun gerçek enerji tüketimini ölçmek için
+          yukarıdaki <strong>KOD ANALİZİ</strong> sekmesini kullan!
+        </div>
+        <button class="run-btn" id="run-btn" onclick="startSim()">▶  SİMÜLASYONU BAŞLAT</button>
+        <div class="sec-lbl">Canlı Metrikler</div>
+        <div class="charts-row">
+          <div class="chart-card">
+            <div class="chart-lbl">CPU KULLANIMI %</div>
+            <div style="height:115px"><canvas id="cpuC"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-lbl">RAM KULLANIMI %</div>
+            <div style="height:115px"><canvas id="ramC"></canvas></div>
+          </div>
+        </div>
+        <div class="metrics">
+          <div class="m-card"><div class="m-val" id="mv-co2">0.00000</div><div class="m-unit">gram CO₂</div><div class="m-lbl">Karbon Salınımı</div></div>
+          <div class="m-card"><div class="m-val" id="mv-kwh">0.0000</div><div class="m-unit">kWh</div><div class="m-lbl">Enerji Tüketimi</div></div>
+          <div class="m-card"><div class="m-val" id="mv-sec">0.0</div><div class="m-unit">saniye</div><div class="m-lbl">İşlem Süresi</div></div>
+        </div>
+      </div>
+      <!-- RIGHT (QR panel — shared via JS) -->
+      <div class="rpanel" id="qr-panel">
+        <div class="sec-lbl" style="width:100%">QR Senkronizasyon</div>
+        <div class="qr-frame" id="qr-frame">
+          <div class="qr-ph" id="qr-ph">
+            <svg width="56" height="56" viewBox="0 0 60 60" fill="none" style="opacity:.2">
+              <rect x="2" y="2" width="20" height="20" rx="2" stroke="#5a9970" stroke-width="2"/>
+              <rect x="7" y="7" width="10" height="10" fill="#5a9970"/>
+              <rect x="38" y="2" width="20" height="20" rx="2" stroke="#5a9970" stroke-width="2"/>
+              <rect x="43" y="7" width="10" height="10" fill="#5a9970"/>
+              <rect x="2" y="38" width="20" height="20" rx="2" stroke="#5a9970" stroke-width="2"/>
+              <rect x="7" y="43" width="10" height="10" fill="#5a9970"/>
+              <rect x="38" y="38" width="8" height="8" fill="#5a9970"/>
+              <rect x="50" y="38" width="8" height="8" fill="#5a9970"/>
+              <rect x="38" y="50" width="8" height="8" fill="#5a9970"/>
+            </svg>
+            <span>Simülasyon sonrası<br>QR kod oluşur</span>
+          </div>
+          <div class="qr-spinner" id="qr-spinner">
+            <div class="spinner-ring"></div>
+            <div class="spinner-txt">PROCESSING...</div>
+          </div>
+          <div id="qrbox"></div>
+        </div>
+        <div class="prog-wrap"><div class="prog-bar" id="prog"></div></div>
+        <div class="qr-info">
+          <div class="qi-row"><span class="qi-k">SESSION</span><span class="qi-v" id="qi-sid">—</span></div>
+          <div class="qi-row"><span class="qi-k">CO₂ (g)</span><span class="qi-v" id="qi-co2">—</span></div>
+          <div class="qi-row"><span class="qi-k">ENERGY (kWh)</span><span class="qi-v" id="qi-kwh">—</span></div>
+          <div class="qi-row"><span class="qi-k">TREES (günlük)</span><span class="qi-v" id="qi-trees">—</span><div class="qi-tip">Bu işlemin CO₂'ini temizlemek için kaç ağacın tam bir gün fotosentez yapması gerektiği.</div></div>
+          <div class="qi-row"><span class="qi-k">AMPUL (dk)</span><span class="qi-v" id="qi-bulb">—</span><div class="qi-tip">1 adet standart LED ampulün bu enerjiyle kaç dakika boyunca aydınlatabileceği.</div></div>
+          <div class="qi-row"><span class="qi-k">SCOOTER (m)</span><span class="qi-v" id="qi-scoot">—</span><div class="qi-tip">Elektrikli bir scooter'ın bu enerjiyle kaç metre gidebileceği.</div></div>
+        </div>
+        <div class="log-box" id="logbox"></div>
+        <div class="sid-bar" id="sid-bar">SESSION: —</div>
+        <a href="#" id="mob-link" class="mob-btn dim" onclick="handleMobClick(event)">📱  MOBİL DASHBOARD'U AÇ</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── TAB: CODE ANALYSIS ─── -->
+  <div id="tab-code">
+    <div class="code-layout" style="flex:1">
+      <!-- LEFT: Code input -->
+      <div class="code-lpanel">
+        <div>
+          <div class="sec-lbl">Programlama Dili</div>
+          <div class="lang-row" id="lang-row"></div>
+        </div>
+
+        <div>
+          <div class="sec-lbl">Kodunu Yapıştır</div>
+          <div class="code-wrap">
+            <textarea class="code-area" id="code-input"
+              placeholder="# Kodunu buraya yapıştır...&#10;# Green-Build bu kodu analiz edecek ve&#10;# çalıştırıldığında oluşturacağı karbon ayak izini hesaplayacak."
+              oninput="updateCodeStats()" onkeydown="handleTab(event)"></textarea>
+            <div class="code-counter" id="code-counter">0 satır · 0 karakter</div>
+          </div>
+        </div>
+
+        <div class="code-stats">
+          <div class="cs-card"><div class="cs-val" id="cs-lines">0</div><div class="cs-lbl">Satır</div></div>
+          <div class="cs-card"><div class="cs-val" id="cs-loops">0</div><div class="cs-lbl">Döngü</div></div>
+          <div class="cs-card"><div class="cs-val" id="cs-funcs">0</div><div class="cs-lbl">Fonksiyon</div></div>
+          <div class="cs-card"><div class="cs-val" id="cs-complexity">—</div><div class="cs-lbl">Karmaşıklık</div></div>
+        </div>
+
+        <button class="analyze-btn" id="analyze-btn" onclick="analyzeCode()">
+          🔬  KODU ANALİZ ET &amp; HESAPLA
+        </button>
+      </div>
+
+      <!-- RIGHT: Results + QR -->
+      <div class="rpanel" style="gap:12px">
+        <div class="sec-lbl" style="width:100%">Analiz Sonucu</div>
+
+        <!-- AI findings box -->
+        <div class="ai-result" id="ai-result">
+          <div class="ai-result-title">🤖 AI ANALİZİ</div>
+          <div id="ai-findings"></div>
+        </div>
+
+        <!-- Reuse QR frame for code tab too -->
+        <div class="qr-frame" id="qr-frame-code" style="margin:6px 0">
+          <div class="qr-ph" id="qr-ph-code">
+            <svg width="44" height="44" viewBox="0 0 60 60" fill="none" style="opacity:.2">
+              <rect x="2" y="2" width="20" height="20" rx="2" stroke="#5a9970" stroke-width="2"/>
+              <rect x="7" y="7" width="10" height="10" fill="#5a9970"/>
+              <rect x="38" y="2" width="20" height="20" rx="2" stroke="#5a9970" stroke-width="2"/>
+              <rect x="43" y="7" width="10" height="10" fill="#5a9970"/>
+              <rect x="2" y="38" width="20" height="20" rx="2" stroke="#5a9970" stroke-width="2"/>
+              <rect x="7" y="43" width="10" height="10" fill="#5a9970"/>
+              <rect x="38" y="38" width="8" height="8" fill="#5a9970"/>
+            </svg>
+            <span style="font-size:.62rem">Analiz sonrası<br>QR oluşur</span>
+          </div>
+          <div id="qrbox-code"></div>
+        </div>
+
+        <div class="prog-wrap"><div class="prog-bar" id="prog-code"></div></div>
+
+        <div class="qr-info" id="code-qi">
+          <div class="qi-row"><span class="qi-k">SESSION</span><span class="qi-v" id="cqi-sid">—</span></div>
+          <div class="qi-row"><span class="qi-k">CO₂ (g)</span><span class="qi-v" id="cqi-co2">—</span></div>
+          <div class="qi-row"><span class="qi-k">ENERGY (kWh)</span><span class="qi-v" id="cqi-kwh">—</span></div>
+          <div class="qi-row"><span class="qi-k">TREES</span><span class="qi-v" id="cqi-trees">—</span></div>
+          <div class="qi-row"><span class="qi-k">AMPUL (dk)</span><span class="qi-v" id="cqi-bulb">—</span></div>
+          <div class="qi-row"><span class="qi-k">SCOOTER (m)</span><span class="qi-v" id="cqi-scoot">—</span></div>
+        </div>
+
+        <div class="sid-bar" id="sid-bar-code">SESSION: —</div>
+        <a href="#" id="mob-link-code" class="mob-btn dim" onclick="handleMobClickCode(event)">📱  MOBİL DASHBOARD'U AÇ</a>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /page-desk -->
+
+<!-- ══════════════ MOBILE ══════════════ -->
+<div id="page-mobile" class="page">
+  <div class="mob-hdr">
+    <div class="mob-logo">GREEN-BUILD</div>
+    <div class="mob-sub">SÜRDÜRÜLEBİLİRLİK RAPORU</div>
+  </div>
+
+  <div class="hero">
+    <div class="hero-glow"></div>
+    <div class="co2-num" id="mob-co2">—</div>
+    <div class="co2-unit">gram CO₂ salındı</div>
+    <div class="co2-lbl">Bu işlem sırasında atmosfere salınan karbon miktarı</div>
+    <div class="sc-tag" id="mob-sc">—</div>
+  </div>
+
+  <!-- AI findings on mobile -->
+  <div class="mob-ai-card" id="mob-ai-card">
+    <div class="mob-ai-title">🤖 Kod Analizi Bulguları</div>
+    <div id="mob-ai-items"></div>
+  </div>
+
+  <div class="equiv-sec">
+    <div class="eq-title">⚡ Çevresel Eşdeğerlikler</div>
+    <div class="eq-card n">
+      <div class="eq-icon">🌳</div>
+      <div><div class="eq-cat">Doğa</div>
+        <div class="eq-txt">Bu işlem <span class="eq-v" id="mob-trees">—</span> ağacın günlük oksijen üretimini tüketti.</div>
+      </div>
+    </div>
+    <div class="eq-card e">
+      <div class="eq-icon">💡</div>
+      <div><div class="eq-cat">Enerji</div>
+        <div class="eq-txt">Bir LED ampulün <span class="eq-v" id="mob-bulb">—</span> dakikalık enerjisine eşdeğer.</div>
+      </div>
+    </div>
+    <div class="eq-card t">
+      <div class="eq-icon">🛴</div>
+      <div><div class="eq-cat">Ulaşım</div>
+        <div class="eq-txt">Elektrikli scooter ile <span class="eq-v" id="mob-scoot">—</span> metre gitmekle aynı karbon ayak izi.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="breakdown">
+    <div class="bd-card">
+      <div class="bd-title">⚙️ İşlem Dökümü</div>
+      <div class="bd-row">
+        <span class="bd-k">CPU</span>
+        <div class="bd-bar-w"><div class="bd-bar" id="bd-cpu" style="background:var(--green);box-shadow:0 0 6px var(--green)"></div></div>
+        <span class="bd-val" id="bd-cpu-v" style="color:var(--green)">—</span>
+      </div>
+      <div class="bd-row">
+        <span class="bd-k">RAM</span>
+        <div class="bd-bar-w"><div class="bd-bar" id="bd-ram" style="background:var(--cyan);box-shadow:0 0 6px var(--cyan)"></div></div>
+        <span class="bd-val" id="bd-ram-v" style="color:var(--cyan)">—</span>
+      </div>
+      <div class="bd-row">
+        <span class="bd-k">I/O</span>
+        <div class="bd-bar-w"><div class="bd-bar" id="bd-io" style="background:var(--yellow);box-shadow:0 0 6px var(--yellow)"></div></div>
+        <span class="bd-val" id="bd-io-v" style="color:var(--yellow)">—</span>
+      </div>
+    </div>
+  </div>
+
+  <div style="padding:0 18px 18px">
+    <div class="bd-card">
+      <div class="bd-title">📊 Enerji Detayı</div>
+      <div class="bd-row">
+        <span class="bd-k" style="min-width:120px;font-size:.67rem;color:var(--text-dim)">CO₂ Salınımı</span>
+        <div class="bd-bar-w"><div class="bd-bar" id="bd-eco2" style="background:var(--green-dim);box-shadow:0 0 6px var(--green)"></div></div>
+        <span class="bd-val" id="bd-eco2-v" style="color:var(--green);min-width:74px">—</span>
+      </div>
+      <div class="bd-row">
+        <span class="bd-k" style="min-width:120px;font-size:.67rem;color:var(--text-dim)">Enerji Tük.</span>
+        <div class="bd-bar-w"><div class="bd-bar" id="bd-ekwh" style="background:var(--green-dim);box-shadow:0 0 6px var(--green)"></div></div>
+        <span class="bd-val" id="bd-ekwh-v" style="color:var(--green);min-width:74px">—</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="mob-footer">
+    <div class="fs"><div class="fs-lbl">Session ID</div><div class="fs-val" id="mob-sid">—</div></div>
+    <div class="fs"><div class="fs-lbl">Enerji</div><div class="fs-val" id="mob-kwh">—</div></div>
+    <div class="fs"><div class="fs-lbl">Süre</div><div class="fs-val" id="mob-dur">—</div></div>
+    <div class="fs"><div class="fs-lbl">Tarih</div><div class="fs-val" id="mob-date">—</div></div>
+  </div>
+
+  <div style="height:1px;background:var(--border);margin:0 18px 16px"></div>
+  <button class="back-btn" onclick="goBack()">← Masaüstü Panele Dön</button>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════════════
+// DATA
+// ══════════════════════════════════════════════════════════════════
+const SC = {
+  excel:  {icon:'📊',name:'Excel İşleme',      desc:'100.000 satırlık veri analizi',       badge:'ORTA',  co2:.00085, kwh:.0141,  dur:4.2,  cpu:68,ram:52,io:30, trees:.04, bulb:180,  scoot:650},
+  ai:     {icon:'🧠',name:'AI Eğitim',         desc:'Derin öğrenme modeli eğitim döngüsü', badge:'YÜKSEK',co2:.0142,  kwh:.2367,  dur:18.6, cpu:95,ram:88,io:45, trees:.67, bulb:2880, scoot:10200},
+  img:    {icon:'🖼️',name:'Görsel Filtreleme', desc:'4K görüntü işleme ve efekt',           badge:'ORTA',  co2:.00312, kwh:.052,   dur:6.8,  cpu:72,ram:64,io:58, trees:.15, bulb:624,  scoot:2300},
+  db:     {icon:'🗄️',name:'Veritabanı Sorgu',  desc:'Büyük veri JOIN sorguları',             badge:'DÜŞÜK', co2:.00041, kwh:.00683, dur:2.1,  cpu:42,ram:38,io:72, trees:.02, bulb:84,   scoot:310},
+  crypto: {icon:'🔐',name:'Şifreleme',          desc:'AES-256 ile 1GB veri şifreleme',       badge:'ORTA',  co2:.00198, kwh:.033,   dur:5.4,  cpu:88,ram:45,io:22, trees:.09, bulb:396,  scoot:1450},
+  scrape: {icon:'🌐',name:'Web Scraping',       desc:'10.000 sayfa eş zamanlı tarama',       badge:'YÜKSEK',co2:.00764, kwh:.1273,  dur:12.3, cpu:58,ram:74,io:88, trees:.36, bulb:1536, scoot:5600},
+};
+
+const LANGS = ['Python','JavaScript','TypeScript','Java','C++','C#','Go','Rust','SQL','Diğer'];
+
+let selKey = 'excel', selLang = 'Python';
+let simTick = null, lastResult = null, lastCodeResult = null;
+let cpuChart, ramChart;
+
+// ══════════════════════════════════════════════════════════════════
+// TAB SWITCHING
+// ══════════════════════════════════════════════════════════════════
+function switchTab(name, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('on'));
+  el.classList.add('on');
+  document.getElementById('tab-scenarios').style.display = name === 'scenarios' ? 'flex' : 'none';
+  const codeTab = document.getElementById('tab-code');
+  codeTab.style.display = name === 'code' ? 'flex' : 'none';
+  if (name === 'code') codeTab.classList.add('on');
+  else codeTab.classList.remove('on');
+}
+
+// ══════════════════════════════════════════════════════════════════
+// SCENARIO BUTTONS
+// ══════════════════════════════════════════════════════════════════
+(function() {
+  const grid = document.getElementById('sc-grid');
+  Object.keys(SC).forEach(k => {
+    const s = SC[k];
+    const btn = document.createElement('button');
+    btn.className = 'sc-btn' + (k === selKey ? ' on' : '');
+    btn.innerHTML = `<span class="sc-icon">${s.icon}</span>
+      <div class="sc-name">${s.name}</div>
+      <div class="sc-desc">${s.desc}</div>
+      <span class="sc-badge">${s.badge}</span>`;
+    btn.onclick = () => {
+      document.querySelectorAll('.sc-btn').forEach(b => b.classList.remove('on'));
+      btn.classList.add('on'); selKey = k;
+    };
+    grid.appendChild(btn);
+  });
+})();
+
+// ══════════════════════════════════════════════════════════════════
+// LANGUAGE BUTTONS
+// ══════════════════════════════════════════════════════════════════
+(function() {
+  const row = document.getElementById('lang-row');
+  LANGS.forEach(l => {
+    const btn = document.createElement('button');
+    btn.className = 'lang-btn' + (l === selLang ? ' on' : '');
+    btn.textContent = l;
+    btn.onclick = () => {
+      document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('on'));
+      btn.classList.add('on'); selLang = l;
+    };
+    row.appendChild(btn);
+  });
+})();
+
+// ══════════════════════════════════════════════════════════════════
+// CHARTS
+// ══════════════════════════════════════════════════════════════════
+function makeChart(id, color) {
+  const ctx = document.getElementById(id).getContext('2d');
+  const blank = Array(28).fill(0);
+  return new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: blank.map(() => ''),
+      datasets: [{ data: [...blank], borderColor: color, borderWidth: 1.5,
+        backgroundColor: color.replace(')', ',0.07)').replace('rgb', 'rgba'),
+        fill: true, tension: .4, pointRadius: 0 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, animation: { duration: 80 },
+      plugins: { legend: { display: false }, tooltip: { enabled: false } },
+      scales: {
+        x: { display: false },
+        y: { display: true, min: 0, max: 100,
+          grid: { color: 'rgba(26,77,42,.3)', lineWidth: .5 },
+          ticks: { color: '#5a9970', font: { family: 'Share Tech Mono', size: 9 }, maxTicksLimit: 3 }
+        }
+      }
+    }
+  });
+}
+function pushChart(chart, v) {
+  chart.data.datasets[0].data.push(v);
+  if (chart.data.datasets[0].data.length > 28) chart.data.datasets[0].data.shift();
+  chart.update('none');
+}
+
+window.addEventListener('load', () => {
+  cpuChart = makeChart('cpuC', 'rgb(0,255,157)');
+  ramChart = makeChart('ramC', 'rgb(0,229,255)');
+  window._idle = setInterval(() => {
+    pushChart(cpuChart, 2 + Math.random() * 4);
+    pushChart(ramChart, 3 + Math.random() * 3);
+  }, 600);
+  checkHash();
+});
+
+// ══════════════════════════════════════════════════════════════════
+// LOG
+// ══════════════════════════════════════════════════════════════════
+function log(txt, cls = '') {
+  const box = document.getElementById('logbox');
+  const d = document.createElement('div');
+  d.className = 'll ' + cls;
+  d.textContent = txt;
+  box.appendChild(d);
+  box.scrollTop = box.scrollHeight;
+}
+
+// ══════════════════════════════════════════════════════════════════
+// SCENARIO SIMULATION
+// ══════════════════════════════════════════════════════════════════
+function startSim() {
+  const btn = document.getElementById('run-btn');
+  if (btn.disabled) return;
+  btn.disabled = true;
+  btn.textContent = '⚡  SİMÜLASYON BAŞLATILDI...';
+
+  lastResult = null;
+  document.getElementById('prog').style.width = '0%';
+  document.getElementById('qrbox').innerHTML = '';
+  document.getElementById('qrbox').style.display = 'none';
+  document.getElementById('qr-ph').style.display = 'none';
+  document.getElementById('qr-spinner').classList.add('show');
+  document.getElementById('qr-frame').classList.remove('lit');
+  document.getElementById('mob-link').classList.add('dim');
+  document.getElementById('logbox').innerHTML = '';
+  document.getElementById('sid-bar').textContent = 'SESSION: —';
+  document.getElementById('hdr-stat').textContent = 'HESAPLANIYOR...';
+  document.getElementById('dot').style.background = 'var(--yellow)';
+
+  const s = SC[selKey];
+  const LOGS = [
+    [`[SYS] Senaryo: ${s.name}`, ''],
+    [`[CPU] İşlemci tahsis: %${s.cpu} peak`, 'lc'],
+    [`[RAM] Bellek: ${s.ram}% hedef`, 'lc'],
+    [`[CALC] Enerji modelleniyor...`, ''],
+    [`[CO2] TR-grid: ~450 gCO₂/kWh`, 'ly'],
+    [`[METRICS] Eşdeğerlikler hesaplanıyor`, ''],
+    [`[SESSION] ID oluşturuluyor...`, 'lg'],
+    [`[DONE] Simülasyon başarıyla tamamlandı, veri QR koduna yazıldı.`, 'lg'],
+  ];
+
+  const minMs = 3000;
+  const totalMs = Math.max(s.dur * 1000, minMs), tick = 80;
+  let elapsed = 0, logStep = 0;
+  if (simTick) clearInterval(simTick);
+  simTick = setInterval(() => {
+    elapsed += tick;
+    const pct = Math.min(elapsed / totalMs, 1);
+    document.getElementById('prog').style.width = (pct * 100) + '%';
+    const intensity = elapsed < minMs ? 28 : 12;
+    const n = (base, amp) => Math.max(0, Math.min(100, base + (Math.random() - .5) * amp));
+    pushChart(cpuChart, n(s.cpu * pct + 4, intensity));
+    pushChart(ramChart, n(s.ram * pct + 4, intensity * 0.7));
+    document.getElementById('mv-co2').textContent = (s.co2 * pct).toFixed(5);
+    document.getElementById('mv-kwh').textContent = (s.kwh * pct).toFixed(4);
+    document.getElementById('mv-sec').textContent = (s.dur * pct).toFixed(1);
+    const step = Math.floor(pct * LOGS.length);
+    while (logStep < step) { log(LOGS[logStep][0], LOGS[logStep][1]); logStep++; }
+    if (pct >= 1) { clearInterval(simTick); finishSim(s); }
+  }, tick);
+}
+
+function finishSim(s) {
+  const sid = makeSid();
+  const data = { sid, scenario: selKey, name: s.name, source: 'scenario',
+    co2: s.co2, kwh: s.kwh, dur: s.dur,
+    cpu: s.cpu, ram: s.ram, io: s.io,
+    trees: s.trees, bulb: s.bulb, scoot: s.scoot, ts: Date.now() };
+  lastResult = data;
+  try { localStorage.setItem('gb_' + sid, JSON.stringify(data)); } catch(e) {}
+
+  document.getElementById('qi-sid').textContent   = sid;
+  document.getElementById('qi-co2').textContent   = s.co2.toFixed(5);
+  document.getElementById('qi-kwh').textContent   = s.kwh.toFixed(4);
+  document.getElementById('qi-trees').textContent = s.trees.toFixed(2);
+  document.getElementById('qi-bulb').textContent  = s.bulb;
+  document.getElementById('qi-scoot').textContent = s.scoot;
+  document.getElementById('sid-bar').textContent  = 'SESSION: ' + sid;
+  document.getElementById('hdr-stat').textContent = 'TAMAMLANDI ✓';
+  document.getElementById('dot').style.background = 'var(--green)';
+
+  document.getElementById('qr-spinner').classList.remove('show');
+  log('[SESSION] ID: ' + sid, 'lg');
+  log('[QR] Oluşturuluyor...', 'lc');
+  makeQR('qrbox', 'qr-ph', 'qr-frame', sid);
+  log('[QR] Hazır! Kameranızla okutun.', 'lg');
+
+  const a = document.getElementById('mob-link');
+  a.classList.remove('dim'); a.href = '#session/' + sid;
+
+  const btn = document.getElementById('run-btn');
+  btn.disabled = false; btn.textContent = '▶  SİMÜLASYONU BAŞLAT';
+}
+
+// ══════════════════════════════════════════════════════════════════
+// CODE STATS (live, no AI)
+// ══════════════════════════════════════════════════════════════════
+function handleTab(e) {
+  if (e.key === 'Tab') {
+    e.preventDefault();
+    const t = e.target, s = t.selectionStart, end = t.selectionEnd;
+    t.value = t.value.substring(0, s) + '  ' + t.value.substring(end);
+    t.selectionStart = t.selectionEnd = s + 2;
+    updateCodeStats();
+  }
+}
+
+function updateCodeStats() {
+  const code = document.getElementById('code-input').value;
+  const lines = code.split('\n').length;
+  const chars = code.length;
+  document.getElementById('code-counter').textContent = `${lines} satır · ${chars} karakter`;
+  document.getElementById('cs-lines').textContent = lines;
+
+  // Count loops heuristically
+  const loopRe = /\b(for|while|foreach|loop|each|map|filter|reduce|do)\b/gi;
+  const loops = (code.match(loopRe) || []).length;
+  document.getElementById('cs-loops').textContent = loops;
+
+  // Count functions
+  const funcRe = /\b(def |function |fun |fn |func |=>\s*\{|async\s+function)\b/gi;
+  const funcs = (code.match(funcRe) || []).length;
+  document.getElementById('cs-funcs').textContent = funcs;
+
+  // Rough complexity estimate
+  const complexity = loops > 10 ? 'O(n³+)' : loops > 5 ? 'O(n²)' : loops > 2 ? 'O(n log n)' : loops > 0 ? 'O(n)' : 'O(1)';
+  document.getElementById('cs-complexity').textContent = complexity;
+}
+
+// ══════════════════════════════════════════════════════════════════
+// CODE ANALYSIS via Claude API
+// ══════════════════════════════════════════════════════════════════
+async function analyzeCode() {
+  const code = document.getElementById('code-input').value.trim();
+  if (!code) { alert('Lütfen analiz edilecek kodu yapıştır.'); return; }
+
+  const btn = document.getElementById('analyze-btn');
+  btn.disabled = true;
+  btn.textContent = '⟳  ANALİZ EDİLİYOR...';
+
+  document.getElementById('prog-code').style.width = '0%';
+  document.getElementById('ai-result').classList.remove('show');
+  document.getElementById('ai-findings').innerHTML = '';
+  document.getElementById('qrbox-code').innerHTML = '';
+  document.getElementById('qrbox-code').style.display = 'none';
+  document.getElementById('qr-ph-code').style.display = 'flex';
+  document.getElementById('qr-frame-code').classList.remove('lit');
+  document.getElementById('mob-link-code').classList.add('dim');
+
+  // Animate progress while waiting for AI
+  let prog = 0;
+  const progInt = setInterval(() => {
+    prog = Math.min(prog + (Math.random() * 3), 88);
+    document.getElementById('prog-code').style.width = prog + '%';
+  }, 120);
+
+  const prompt = `Sen bir yazılım karbon ayak izi analistisisin. Aşağıdaki ${selLang} kodunu analiz et ve SADECE JSON formatında yanıt ver (başka hiçbir şey yazma, markdown kullanma):
+
+\`\`\`
+${code.slice(0, 3000)}
+\`\`\`
+
+JSON şeması (tüm değerler bu şemaya uygun olmalı):
+{
+  "co2_grams": <float — tahmini gram CO2, örn: 0.00234>,
+  "energy_kwh": <float — tahmini kWh, örn: 0.039>,
+  "duration_s": <float — tahmini çalışma süresi saniye, örn: 3.2>,
+  "cpu_pct": <int 0-100>,
+  "ram_pct": <int 0-100>,
+  "io_pct": <int 0-100>,
+  "trees_daily": <float — günlük ağaç eşdeğeri>,
+  "lightbulb_mins": <int — LED ampul dakika eşdeğeri>,
+  "scooter_meters": <int — elektrikli scooter metre eşdeğeri>,
+  "complexity": <string — "O(1)", "O(n)", "O(n log n)", "O(n²)" veya "O(n³+)">,
+  "findings": [
+    {"icon": "⚡", "text": "<kısa Türkçe bulgu, max 80 karakter>"},
+    {"icon": "🔄", "text": "<kısa Türkçe bulgu, max 80 karakter>"},
+    {"icon": "💡", "text": "<kısa Türkçe öneri, max 80 karakter>"}
+  ],
+  "scenario_name": "<kısa Türkçe ad, max 25 karakter>"
+}
+
+Karbon hesabında TR elektrik şebekesi ortalama 450 gCO2/kWh kullan. Gerçekçi tahminler yap.`;
+
+  try {
+    const response = await fetch('/api/analyze', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: code.slice(0, 3000), lang: selLang })
+    });
+
+    clearInterval(progInt);
+    document.getElementById('prog-code').style.width = '95%';
+
+    if (!response.ok) throw new Error('API hatası: ' + response.status);
+
+    let result;
+    try {
+      result = await response.json();
+    } catch(e) {
+      throw new Error('JSON parse hatası');
+    }
+
+    document.getElementById('prog-code').style.width = '100%';
+    renderCodeResult(result, code);
+
+  } catch(err) {
+    clearInterval(progInt);
+    document.getElementById('prog-code').style.width = '100%';
+    // Fallback: calculate locally from code stats
+    renderCodeResultFallback(code, err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '🔬  KODU ANALİZ ET & HESAPLA';
+  }
+}
+
+function renderCodeResult(r, code) {
+  // Show AI findings
+  const findingsEl = document.getElementById('ai-findings');
+  findingsEl.innerHTML = '';
+  (r.findings || []).forEach(f => {
+    const d = document.createElement('div');
+    d.className = 'ai-finding';
+    d.innerHTML = `<span class="ai-finding-icon">${f.icon}</span>
+      <div class="ai-finding-text">${f.text}</div>`;
+    findingsEl.appendChild(d);
+  });
+  document.getElementById('ai-result').classList.add('show');
+
+  // Update complexity in stats
+  document.getElementById('cs-complexity').textContent = r.complexity || '—';
+
+  // Build session data
+  const sid = makeSid();
+  const data = {
+    sid,
+    name: r.scenario_name || 'Kod Analizi',
+    source: 'code',
+    lang: selLang,
+    co2: r.co2_grams, kwh: r.energy_kwh, dur: r.duration_s,
+    cpu: r.cpu_pct, ram: r.ram_pct, io: r.io_pct,
+    trees: r.trees_daily, bulb: r.lightbulb_mins, scoot: r.scooter_meters,
+    findings: r.findings || [],
+    ts: Date.now()
+  };
+  lastCodeResult = data;
+  try { localStorage.setItem('gb_' + sid, JSON.stringify(data)); } catch(e) {}
+
+  // Update QR info panel
+  document.getElementById('cqi-sid').textContent   = sid;
+  document.getElementById('cqi-co2').textContent   = r.co2_grams.toFixed(5);
+  document.getElementById('cqi-kwh').textContent   = r.energy_kwh.toFixed(4);
+  document.getElementById('cqi-trees').textContent = r.trees_daily.toFixed(2);
+  document.getElementById('cqi-bulb').textContent  = r.lightbulb_mins;
+  document.getElementById('cqi-scoot').textContent = r.scooter_meters;
+  document.getElementById('sid-bar-code').textContent = 'SESSION: ' + sid;
+
+  makeQR('qrbox-code', 'qr-ph-code', 'qr-frame-code', sid);
+
+  const a = document.getElementById('mob-link-code');
+  a.classList.remove('dim'); a.href = '#session/' + sid;
+}
+
+function renderCodeResultFallback(code, errMsg) {
+  // Local heuristic estimate when API unavailable
+  const lines = code.split('\n').length;
+  const loopCount = (code.match(/\b(for|while|foreach|map|filter|reduce)\b/gi) || []).length;
+  const base = 0.00005 * lines;
+  const loopMult = 1 + loopCount * 0.4;
+  const co2 = +(base * loopMult).toFixed(5);
+  const kwh = +(co2 / 450).toFixed(5);
+  const dur = +(lines * 0.002 + loopCount * 0.3).toFixed(1);
+
+  const findings = document.getElementById('ai-findings');
+  findings.innerHTML = `<div class="ai-finding">
+    <span class="ai-finding-icon">⚠️</span>
+    <div class="ai-finding-text" style="color:var(--yellow)">AI bağlantısı yok — yerel heuristik tahmin kullanılıyor.</div>
+  </div>
+  <div class="ai-finding">
+    <span class="ai-finding-icon">📏</span>
+    <div class="ai-finding-text">${lines} satır kod, ${loopCount} döngü tespit edildi.</div>
+  </div>
+  <div class="ai-finding">
+    <span class="ai-finding-icon">💡</span>
+    <div class="ai-finding-text">Claude API key ekleyerek gerçek analiz al.</div>
+  </div>`;
+  document.getElementById('ai-result').classList.add('show');
+
+  renderCodeResult({
+    co2_grams: co2, energy_kwh: kwh, duration_s: dur,
+    cpu_pct: Math.min(90, 20 + loopCount * 8),
+    ram_pct: Math.min(85, 15 + lines * 0.1),
+    io_pct: 20,
+    trees_daily: +(co2 / 21.77).toFixed(4),
+    lightbulb_mins: Math.round(kwh / 0.00833),
+    scooter_meters: Math.round(co2 / 0.00115),
+    complexity: loopCount > 5 ? 'O(n²)' : loopCount > 0 ? 'O(n)' : 'O(1)',
+    findings: [],
+    scenario_name: 'Kod Analizi (' + selLang + ')'
+  }, code);
+}
+
+// ══════════════════════════════════════════════════════════════════
+// QR HELPERS
+// ══════════════════════════════════════════════════════════════════
+function makeSid() {
+  return 'gb-' + Math.random().toString(36).slice(2,6).toUpperCase()
+               + Math.random().toString(36).slice(2,6).toUpperCase();
+}
+
+async function makeQR(boxId, phId, frameId, sid) {
+  // If opened via localhost, try to get real IP from server
+  // so QR works on phone. Falls back to current origin if server not running.
+  let base = location.origin + location.pathname;
+  try {
+    if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
+      const r = await fetch('/api/ip');
+      if (r.ok) { const j = await r.json(); base = j.base; }
+    }
+  } catch(e) {}
+  const qrURL = base + '#session/' + sid;
+
+  // Try to POST to local server; silently ignore if not running
+  const raw = localStorage.getItem('gb_' + sid);
+  if (raw) {
+    try {
+      await fetch('/api/session', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: raw
+      });
+    } catch(e) {
+      // Server not running — localStorage fallback will handle it
+    }
+  }
+
+  document.getElementById(phId).style.display = 'none';
+  const qbox = document.getElementById(boxId);
+  qbox.innerHTML = '';
+  qbox.style.display = 'flex';
+  try {
+    new QRCode(qbox, {
+      text: qrURL, width: 188, height: 188,
+      colorDark: '#00ff9d', colorLight: '#091a0e',
+      correctLevel: QRCode.CorrectLevel.M
+    });
+  } catch(e) {
+    qbox.innerHTML = `<div style="color:var(--green);font-size:.6rem;text-align:center;padding:8px;word-break:break-all">${qrURL}</div>`;
+  }
+  document.getElementById(frameId).classList.add('lit');
+}
+
+// ══════════════════════════════════════════════════════════════════
+// MOBILE DASHBOARD
+// ══════════════════════════════════════════════════════════════════
+function handleMobClick(e) { if (!lastResult) e.preventDefault(); }
+function handleMobClickCode(e) { if (!lastCodeResult) e.preventDefault(); }
+
+function showMobile(data) {
+  document.getElementById('page-desk').classList.remove('active');
+  document.getElementById('page-mobile').classList.add('active');
+  window.scrollTo(0, 0);
+
+  document.getElementById('mob-co2').textContent   = data.co2.toFixed(5);
+  document.getElementById('mob-sc').textContent    = (data.source === 'code' ? '🔬 ' : '') + data.name;
+  document.getElementById('mob-trees').textContent = data.trees.toFixed(2);
+  document.getElementById('mob-bulb').textContent  = data.bulb;
+  document.getElementById('mob-scoot').textContent = data.scoot;
+  document.getElementById('mob-sid').textContent   = data.sid;
+  document.getElementById('mob-kwh').textContent   = data.kwh.toFixed(4) + ' kWh';
+  document.getElementById('mob-dur').textContent   = data.dur.toFixed(1) + 's';
+  document.getElementById('mob-date').textContent  = new Date(data.ts || Date.now()).toLocaleDateString('tr-TR');
+  document.getElementById('bd-cpu-v').textContent  = data.cpu + '%';
+  document.getElementById('bd-ram-v').textContent  = data.ram + '%';
+  document.getElementById('bd-io-v').textContent   = data.io + '%';
+  document.getElementById('bd-eco2-v').textContent = data.co2.toFixed(5) + ' g';
+  document.getElementById('bd-ekwh-v').textContent = data.kwh.toFixed(4) + ' kWh';
+
+  // Show AI findings on mobile if present
+  const aiCard = document.getElementById('mob-ai-card');
+  const aiItems = document.getElementById('mob-ai-items');
+  if (data.findings && data.findings.length > 0) {
+    aiItems.innerHTML = data.findings.map(f =>
+      `<div class="mob-ai-item">${f.icon} ${f.text}</div>`
+    ).join('');
+    aiCard.classList.add('show');
+  } else {
+    aiCard.classList.remove('show');
+  }
+
+  setTimeout(() => {
+    document.getElementById('bd-cpu').style.width   = data.cpu + '%';
+    document.getElementById('bd-ram').style.width   = data.ram + '%';
+    document.getElementById('bd-io').style.width    = data.io + '%';
+    document.getElementById('bd-eco2').style.width  = Math.min(100, data.co2 / 0.015 * 100) + '%';
+    document.getElementById('bd-ekwh').style.width  = Math.min(100, data.kwh / 0.25 * 100) + '%';
+  }, 250);
+}
+
+function goBack() {
+  history.pushState('', document.title, location.pathname + location.search);
+  document.getElementById('page-mobile').classList.remove('active');
+  document.getElementById('page-desk').classList.add('active');
+  ['bd-cpu','bd-ram','bd-io','bd-eco2','bd-ekwh'].forEach(id => {
+    document.getElementById(id).style.width = '0%';
+  });
+}
+
+// ══════════════════════════════════════════════════════════════════
+// HASH ROUTING
+// ══════════════════════════════════════════════════════════════════
+async function checkHash() {
+  const hash = location.hash;
+  const m = hash.match(/^#session\/([^/]+)/);
+  if (!m) return;
+  const sid = m[1];
+
+  let data = null;
+
+  // 1) localStorage (same browser — always works)
+  try { data = JSON.parse(localStorage.getItem('gb_' + sid)); } catch(e) {}
+
+  // 2) Server API (phone via QR — works when server.py is running)
+  if (!data) {
+    try {
+      const res = await fetch('/api/session/' + sid);
+      if (res.ok) data = await res.json();
+    } catch(e) {}
+  }
+
+  // 3) Base64 embedded in hash (legacy fallback)
+  if (!data) {
+    const m2 = hash.match(/^#session\/[^/]+\/(.+)$/);
+    if (m2) {
+      try {
+        data = JSON.parse(decodeURIComponent(escape(atob(m2[1]))));
+      } catch(e) {}
+    }
+  }
+
+  if (data) {
+    showMobile(data);
+  } else {
+    document.getElementById('page-desk').classList.remove('active');
+    document.getElementById('page-mobile').classList.add('active');
+    document.getElementById('mob-co2').textContent  = '—';
+    document.getElementById('mob-sc').textContent   = 'Session bulunamadı';
+    document.getElementById('mob-sid').textContent  = sid;
+    document.getElementById('mob-date').textContent = new Date().toLocaleDateString('tr-TR');
+    ['mob-trees','mob-bulb','mob-scoot','mob-kwh','mob-dur'].forEach(id =>
+      document.getElementById(id).textContent = '—');
+  }
+}
+window.addEventListener('hashchange', checkHash);
+window.addEventListener('hashchange', checkHash);
+</script>
+</body>
+</html>
